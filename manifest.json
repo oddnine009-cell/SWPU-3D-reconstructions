@@ -1,0 +1,433 @@
+{
+  "count": 60,
+  "source": "model_gaussian.ply",
+  "grow_mode": "center",
+  "reverse": false,
+  "point_sampled": true,
+  "point_total_max": 200000,
+  "splat_sampled": false,
+  "chunks": [
+    {
+      "index": 0,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_000.ply",
+      "splat": "./assets/growth/splat_chunks/splat_000.ply"
+    },
+    {
+      "index": 1,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_001.ply",
+      "splat": "./assets/growth/splat_chunks/splat_001.ply"
+    },
+    {
+      "index": 2,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_002.ply",
+      "splat": "./assets/growth/splat_chunks/splat_002.ply"
+    },
+    {
+      "index": 3,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_003.ply",
+      "splat": "./assets/growth/splat_chunks/splat_003.ply"
+    },
+    {
+      "index": 4,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_004.ply",
+      "splat": "./assets/growth/splat_chunks/splat_004.ply"
+    },
+    {
+      "index": 5,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_005.ply",
+      "splat": "./assets/growth/splat_chunks/splat_005.ply"
+    },
+    {
+      "index": 6,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_006.ply",
+      "splat": "./assets/growth/splat_chunks/splat_006.ply"
+    },
+    {
+      "index": 7,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_007.ply",
+      "splat": "./assets/growth/splat_chunks/splat_007.ply"
+    },
+    {
+      "index": 8,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_008.ply",
+      "splat": "./assets/growth/splat_chunks/splat_008.ply"
+    },
+    {
+      "index": 9,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_009.ply",
+      "splat": "./assets/growth/splat_chunks/splat_009.ply"
+    },
+    {
+      "index": 10,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_010.ply",
+      "splat": "./assets/growth/splat_chunks/splat_010.ply"
+    },
+    {
+      "index": 11,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_011.ply",
+      "splat": "./assets/growth/splat_chunks/splat_011.ply"
+    },
+    {
+      "index": 12,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_012.ply",
+      "splat": "./assets/growth/splat_chunks/splat_012.ply"
+    },
+    {
+      "index": 13,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_013.ply",
+      "splat": "./assets/growth/splat_chunks/splat_013.ply"
+    },
+    {
+      "index": 14,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_014.ply",
+      "splat": "./assets/growth/splat_chunks/splat_014.ply"
+    },
+    {
+      "index": 15,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_015.ply",
+      "splat": "./assets/growth/splat_chunks/splat_015.ply"
+    },
+    {
+      "index": 16,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_016.ply",
+      "splat": "./assets/growth/splat_chunks/splat_016.ply"
+    },
+    {
+      "index": 17,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_017.ply",
+      "splat": "./assets/growth/splat_chunks/splat_017.ply"
+    },
+    {
+      "index": 18,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_018.ply",
+      "splat": "./assets/growth/splat_chunks/splat_018.ply"
+    },
+    {
+      "index": 19,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_019.ply",
+      "splat": "./assets/growth/splat_chunks/splat_019.ply"
+    },
+    {
+      "index": 20,
+      "point_count": 3333,
+      "splat_count": 55778,
+      "points": "./assets/growth/point_chunks/points_020.ply",
+      "splat": "./assets/growth/splat_chunks/splat_020.ply"
+    },
+    {
+      "index": 21,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_021.ply",
+      "splat": "./assets/growth/splat_chunks/splat_021.ply"
+    },
+    {
+      "index": 22,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_022.ply",
+      "splat": "./assets/growth/splat_chunks/splat_022.ply"
+    },
+    {
+      "index": 23,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_023.ply",
+      "splat": "./assets/growth/splat_chunks/splat_023.ply"
+    },
+    {
+      "index": 24,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_024.ply",
+      "splat": "./assets/growth/splat_chunks/splat_024.ply"
+    },
+    {
+      "index": 25,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_025.ply",
+      "splat": "./assets/growth/splat_chunks/splat_025.ply"
+    },
+    {
+      "index": 26,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_026.ply",
+      "splat": "./assets/growth/splat_chunks/splat_026.ply"
+    },
+    {
+      "index": 27,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_027.ply",
+      "splat": "./assets/growth/splat_chunks/splat_027.ply"
+    },
+    {
+      "index": 28,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_028.ply",
+      "splat": "./assets/growth/splat_chunks/splat_028.ply"
+    },
+    {
+      "index": 29,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_029.ply",
+      "splat": "./assets/growth/splat_chunks/splat_029.ply"
+    },
+    {
+      "index": 30,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_030.ply",
+      "splat": "./assets/growth/splat_chunks/splat_030.ply"
+    },
+    {
+      "index": 31,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_031.ply",
+      "splat": "./assets/growth/splat_chunks/splat_031.ply"
+    },
+    {
+      "index": 32,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_032.ply",
+      "splat": "./assets/growth/splat_chunks/splat_032.ply"
+    },
+    {
+      "index": 33,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_033.ply",
+      "splat": "./assets/growth/splat_chunks/splat_033.ply"
+    },
+    {
+      "index": 34,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_034.ply",
+      "splat": "./assets/growth/splat_chunks/splat_034.ply"
+    },
+    {
+      "index": 35,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_035.ply",
+      "splat": "./assets/growth/splat_chunks/splat_035.ply"
+    },
+    {
+      "index": 36,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_036.ply",
+      "splat": "./assets/growth/splat_chunks/splat_036.ply"
+    },
+    {
+      "index": 37,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_037.ply",
+      "splat": "./assets/growth/splat_chunks/splat_037.ply"
+    },
+    {
+      "index": 38,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_038.ply",
+      "splat": "./assets/growth/splat_chunks/splat_038.ply"
+    },
+    {
+      "index": 39,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_039.ply",
+      "splat": "./assets/growth/splat_chunks/splat_039.ply"
+    },
+    {
+      "index": 40,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_040.ply",
+      "splat": "./assets/growth/splat_chunks/splat_040.ply"
+    },
+    {
+      "index": 41,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_041.ply",
+      "splat": "./assets/growth/splat_chunks/splat_041.ply"
+    },
+    {
+      "index": 42,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_042.ply",
+      "splat": "./assets/growth/splat_chunks/splat_042.ply"
+    },
+    {
+      "index": 43,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_043.ply",
+      "splat": "./assets/growth/splat_chunks/splat_043.ply"
+    },
+    {
+      "index": 44,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_044.ply",
+      "splat": "./assets/growth/splat_chunks/splat_044.ply"
+    },
+    {
+      "index": 45,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_045.ply",
+      "splat": "./assets/growth/splat_chunks/splat_045.ply"
+    },
+    {
+      "index": 46,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_046.ply",
+      "splat": "./assets/growth/splat_chunks/splat_046.ply"
+    },
+    {
+      "index": 47,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_047.ply",
+      "splat": "./assets/growth/splat_chunks/splat_047.ply"
+    },
+    {
+      "index": 48,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_048.ply",
+      "splat": "./assets/growth/splat_chunks/splat_048.ply"
+    },
+    {
+      "index": 49,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_049.ply",
+      "splat": "./assets/growth/splat_chunks/splat_049.ply"
+    },
+    {
+      "index": 50,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_050.ply",
+      "splat": "./assets/growth/splat_chunks/splat_050.ply"
+    },
+    {
+      "index": 51,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_051.ply",
+      "splat": "./assets/growth/splat_chunks/splat_051.ply"
+    },
+    {
+      "index": 52,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_052.ply",
+      "splat": "./assets/growth/splat_chunks/splat_052.ply"
+    },
+    {
+      "index": 53,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_053.ply",
+      "splat": "./assets/growth/splat_chunks/splat_053.ply"
+    },
+    {
+      "index": 54,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_054.ply",
+      "splat": "./assets/growth/splat_chunks/splat_054.ply"
+    },
+    {
+      "index": 55,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_055.ply",
+      "splat": "./assets/growth/splat_chunks/splat_055.ply"
+    },
+    {
+      "index": 56,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_056.ply",
+      "splat": "./assets/growth/splat_chunks/splat_056.ply"
+    },
+    {
+      "index": 57,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_057.ply",
+      "splat": "./assets/growth/splat_chunks/splat_057.ply"
+    },
+    {
+      "index": 58,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_058.ply",
+      "splat": "./assets/growth/splat_chunks/splat_058.ply"
+    },
+    {
+      "index": 59,
+      "point_count": 3333,
+      "splat_count": 55777,
+      "points": "./assets/growth/point_chunks/points_059.ply",
+      "splat": "./assets/growth/splat_chunks/splat_059.ply"
+    }
+  ],
+  "total_point_count": 199980,
+  "total_splat_count": 3346641
+}
