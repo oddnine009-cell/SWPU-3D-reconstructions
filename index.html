@@ -1,0 +1,2138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>三维重建生长演示系统 | Gaussian Splatting Viewer</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050505;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    #ui {
+      position: fixed;
+      left: 16px;
+      top: 16px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: white;
+      font-size: 14px;
+      max-height: calc(100vh - 32px);
+      max-width: calc(100vw - 32px);
+      overflow: visible;
+      padding-right: 0;
+    }
+
+    body.presentation-fullscreen #ui {
+      display: none;
+    }
+
+    body.panel-hidden #panel {
+      display: none;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 9px 13px;
+      border: none;
+      border-radius: 8px;
+      background: white;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover {
+      background: #eeeeee;
+      transform: translateY(-1px);
+    }
+
+    button.small {
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+
+    button.danger {
+      background: #ffdddd;
+      color: #4a0000;
+    }
+
+    button.danger:hover {
+      background: #ffc7c7;
+    }
+
+    button.active {
+      background: #dff4ff;
+      color: #003247;
+    }
+
+    #status {
+      opacity: 0.92;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+    }
+
+    #panel {
+      background: rgba(0, 0, 0, 0.68);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      padding: 12px;
+      width: min(700px, calc(100vw - 32px));
+      max-height: calc(100vh - 86px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      backdrop-filter: blur(8px);
+    }
+
+    .section-title {
+      font-weight: bold;
+      margin: 14px 0 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .section-title:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .control {
+      display: grid;
+      grid-template-columns: 120px 1fr 64px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    input[type="number"] {
+      width: 58px;
+      background: #151515;
+      color: white;
+      border: 1px solid #555;
+      border-radius: 6px;
+      padding: 4px;
+    }
+
+    input.node-name {
+      flex: 1 1 120px;
+      min-width: 90px;
+      background: #151515;
+      color: white;
+      border: 1px solid #555;
+      border-radius: 7px;
+      padding: 7px 8px;
+    }
+
+    #nodeList {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .node-item {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      min-width: 0;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .node-index {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.88);
+      color: black;
+      font-weight: bold;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .empty {
+      color: rgba(255,255,255,0.62);
+      font-size: 12px;
+      padding: 8px 0;
+    }
+
+    .hint {
+      color: rgba(255,255,255,0.74);
+      line-height: 1.5;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    code {
+      color: #bfe6ff;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+      "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/2.0.0/spark.module.js"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <div id="ui">
+    <div class="row">
+      <button id="pointGrowBtn">点云生长演示</button>
+      <button id="playBtn">点云转高斯</button>
+      <button id="resetBtn">重置视图</button>
+      <button id="showPointsBtn">点云预览</button>
+      <button id="showSplatsBtn">高斯模型</button>
+      <button id="showBothBtn">对照模式</button>
+      <button id="startOrbitTopBtn">360°环绕</button>
+      <button id="togglePanelBtn">收起控制面板</button>
+      <button id="fullscreenBtn">演示全屏</button>
+      <span id="status">正在加载三维模型...</span>
+    </div>
+
+    <div id="panel">
+      <div class="section-title">模型生长演示</div>
+
+      <div class="control">
+        <label>演示时长</label>
+        <input id="durationRange" type="range" min="2" max="20" step="0.1" value="9">
+        <input id="durationNum" type="number" step="0.1" value="9">
+      </div>
+
+      <div class="control">
+        <label>过渡平滑度</label>
+        <input id="fadeRange" type="range" min="0.05" max="0.8" step="0.01" value="0.22">
+        <input id="fadeNum" type="number" step="0.01" value="0.22">
+      </div>
+
+      <div class="control">
+        <label>高斯起始比例</label>
+        <input id="scaleRange" type="range" min="0.01" max="1" step="0.01" value="0.88">
+        <input id="scaleNum" type="number" step="0.01" value="0.88">
+      </div>
+
+      <div class="control">
+        <label>点云渲染尺寸</label>
+        <input id="pointSizeRange" type="range" min="0.002" max="0.08" step="0.001" value="0.012">
+        <input id="pointSizeNum" type="number" step="0.001" value="0.012">
+      </div>
+
+      <div class="section-title">交互漫游</div>
+
+      <div class="control">
+        <label>漫游速度</label>
+        <input id="moveSpeedRange" type="range" min="0.1" max="50" step="0.1" value="6">
+        <input id="moveSpeedNum" type="number" step="0.1" value="6">
+      </div>
+
+      <div class="control">
+        <label>视角灵敏度</label>
+        <input id="mouseSpeedRange" type="range" min="0.1" max="5" step="0.1" value="1">
+        <input id="mouseSpeedNum" type="number" step="0.1" value="1">
+      </div>
+
+      <div class="row" style="margin-bottom: 8px;">
+        <button id="modelCenterOrbitBtn" class="small active">围绕模型旋转：开</button>
+        <button id="focusModelCenterBtn" class="small">聚焦模型中心</button>
+      </div>
+
+      <div class="hint">
+        操作方式：<code>W/S</code> 前后移动，<code>A/D</code> 左右移动，<code>Q/E</code> 上升或下降。<br>
+        鼠标拖拽默认围绕模型中心旋转，滚轮用于缩放视角。<br>
+        面试展示时可点击 <code>收起控制面板</code> 精简界面，也可点击 <code>演示全屏</code> 进入沉浸式展示。
+      </div>
+
+      <div class="section-title">模型姿态校正</div>
+
+      <div class="control">
+        <label>X 轴俯仰</label>
+        <input id="modelRotXRange" type="range" min="-180" max="180" step="0.1" value="0">
+        <input id="modelRotXNum" type="number" step="0.1" value="0">
+      </div>
+
+      <div class="control">
+        <label>Y 轴朝向</label>
+        <input id="modelRotYRange" type="range" min="-180" max="180" step="0.1" value="0">
+        <input id="modelRotYNum" type="number" step="0.1" value="0">
+      </div>
+
+      <div class="control">
+        <label>Z 轴横滚</label>
+        <input id="modelRotZRange" type="range" min="-180" max="180" step="0.1" value="0">
+        <input id="modelRotZNum" type="number" step="0.1" value="0">
+      </div>
+
+      <div class="row" style="margin-bottom: 8px;">
+        <button id="resetModelAxisBtn" class="small danger">重置模型姿态</button>
+        <button id="refitAfterAxisBtn" class="small">重新适配视图</button>
+      </div>
+
+      <div class="hint">
+        如果模型整体有倾斜，可以在这里微调模型坐标轴。<code>X 轴俯仰</code> 适合修正前后倾斜，<code>Y 轴朝向</code> 适合调整模型朝向，<code>Z 轴横滚</code> 适合修正左右歪斜。<br>
+        校正会同时作用于点云和高斯模型，并自动保存到浏览器本地。校正后如果之前保存的展示节点不再准确，建议重新保存关键视角。
+      </div>
+
+      <div class="section-title">环绕运镜</div>
+
+      <div class="control">
+        <label>环绕速度</label>
+        <input id="orbitSpeedRange" type="range" min="6" max="90" step="1" value="20">
+        <input id="orbitSpeedNum" type="number" step="1" value="20">
+      </div>
+
+      <div class="control">
+        <label>FOV 视野角度</label>
+        <input id="orbitFovRange" type="range" min="25" max="90" step="1" value="50">
+        <input id="orbitFovNum" type="number" step="1" value="50">
+      </div>
+
+      <div class="control">
+        <label>环绕半径倍率</label>
+        <input id="orbitRadiusScaleRange" type="range" min="0.4" max="2.5" step="0.05" value="1">
+        <input id="orbitRadiusScaleNum" type="number" step="0.05" value="1">
+      </div>
+
+      <div class="control">
+        <label>高度偏移</label>
+        <input id="orbitHeightRatioRange" type="range" min="-0.8" max="0.8" step="0.01" value="0">
+        <input id="orbitHeightRatioNum" type="number" step="0.01" value="0">
+      </div>
+
+      <div class="row" style="margin-bottom: 8px;">
+        <button id="setOrbitCenterBtn" class="small">以画面中心设为环绕点</button>
+        <button id="pickOrbitCenterBtn" class="small">点击选择环绕点</button>
+        <button id="startOrbitBtn" class="small">开始 360° 环绕</button>
+        <button id="stopOrbitBtn" class="small danger">停止环绕</button>
+        <button id="toggleOrbitMarkerBtn" class="small active">隐藏环绕点</button>
+      </div>
+
+      <div class="hint">
+        环绕运镜适合面试展示重点建筑或校园节点。先把目标建筑放到画面中心，再点击 <code>以画面中心设为环绕点</code>；也可以点击 <code>点击选择环绕点</code> 后在画面中选点。<br>
+        启动后会锁定环绕点，相机沿圆形轨道绕该点运动，并始终看向该点。<code>环绕半径倍率</code> 以启动时的镜头距离为基准，不会反复缩进模型内部；<code>高度偏移</code> 控制俯仰观感，<code>FOV</code> 控制广角/长焦效果。
+      </div>
+
+      <div class="section-title">展示节点管理</div>
+
+      <div class="control">
+        <label>视角切换时长</label>
+        <input id="nodeFlyRange" type="range" min="0.2" max="5" step="0.1" value="1.2">
+        <input id="nodeFlyNum" type="number" step="0.1" value="1.2">
+      </div>
+
+      <div class="control">
+        <label>节点标记大小</label>
+        <input id="nodeMarkerSizeRange" type="range" min="0.2" max="1.2" step="0.05" value="0.42">
+        <input id="nodeMarkerSizeNum" type="number" step="0.05" value="0.42">
+      </div>
+
+      <div class="row" style="margin-bottom: 8px;">
+        <button id="addNodeBtn" class="small">保存当前视角</button>
+        <button id="toggleNodeMarkersBtn" class="small active">隐藏节点标记</button>
+        <button id="clearNodesBtn" class="small danger">清空全部节点</button>
+      </div>
+
+      <div id="nodeList">
+        <div class="empty">暂无展示节点。调整到目标视角后，点击“保存当前视角”。</div>
+      </div>
+
+      <div class="hint">
+        节点用于保存面试讲解中的关键观察视角。先调整好镜头，再点击 <code>保存当前视角</code>。<br>
+        可重命名节点；点击 <code>进入视角</code> 或画面中的节点标记，可平滑切换到对应视角。<br>
+        节点标记已改为小尺寸自适应显示，避免预览时遮挡模型细节。
+      </div>
+
+      <div class="section-title">说明</div>
+
+      <div class="hint">
+        <code>点云生长演示</code>：展示抽样点云由中心向外逐步生成的过程。<br>
+        <code>点云转高斯</code>：展示由轻量点云预览过渡到完整 Gaussian Splatting 模型的过程。<br>
+        资源前提：<code>assets/growth/manifest.json</code> 及对应分块文件需要保持原有目录结构。
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
+    import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      60,
+      window.innerWidth / window.innerHeight,
+      0.01,
+      10000
+    );
+
+    camera.position.set(0, 1, 3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const clock = new THREE.Clock();
+
+    const spark = new SparkRenderer({ renderer });
+    scene.add(spark);
+
+    const root = new THREE.Group();
+    scene.add(root);
+
+    const plyLoader = new PLYLoader();
+
+    const pointChunks = [];
+    const pointMaterials = [];
+    const splatChunks = [];
+
+    let settings = {
+      duration: 9.0,
+      chunkFade: 0.22,
+      splatStartScale: 0.88,
+      pointSize: 0.012,
+      moveSpeed: 6.0,
+      mouseSpeed: 1.0,
+      nodeFlyDuration: 1.2,
+      nodeMarkerSize: 0.42,
+      orbitSpeed: 20,
+      orbitFov: 50,
+      orbitRadiusScale: 1.0,
+      orbitHeightRatio: 0.0,
+      modelRotX: 0.0,
+      modelRotY: 0.0,
+      modelRotZ: 0.0,
+      modelCenterOrbit: true
+    };
+
+    controls.rotateSpeed = settings.mouseSpeed;
+    controls.panSpeed = settings.mouseSpeed;
+    controls.zoomSpeed = 1.0;
+
+    const POINTS_DARKEN = true;
+
+    let startTime = null;
+    let playing = false;
+    let animationMode = null;
+    let loaded = false;
+    let sceneSize = 1;
+
+    let panelVisible = true;
+
+    const modelWorldCenter = new THREE.Vector3();
+
+    const keyState = {
+      w: false,
+      a: false,
+      s: false,
+      d: false,
+      q: false,
+      e: false
+    };
+
+    const NODE_STORAGE_KEY = "growth-splat-view-nodes-v1";
+    const ORBIT_STORAGE_KEY = "growth-splat-orbit-center-v1";
+    const MODEL_AXIS_STORAGE_KEY = "growth-splat-model-axis-v1";
+
+    let nodes = [];
+    let nodeMarkers = [];
+    let nodeFlyState = null;
+    let nodeMarkersVisible = true;
+
+    let orbitCenter = new THREE.Vector3();
+    let orbitCenterMarker = null;
+    let orbitCenterVisible = true;
+    let orbitPlacementMode = false;
+    let orbitState = null;
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDown = null;
+
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
+
+    function smootherStep(t) {
+      t = clamp01(t);
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    function remap01(value, start, end) {
+      return clamp01((value - start) / (end - start));
+    }
+
+    function getChunkRawProgress(growT, index, total) {
+      const revealSpan = Math.max(0.0001, 1.0 - settings.chunkFade);
+
+      const chunkStart = total <= 1
+        ? 0
+        : (index / (total - 1)) * revealSpan;
+
+      return clamp01((growT - chunkStart) / settings.chunkFade);
+    }
+
+    function isTypingTarget(event) {
+      const target = event.target;
+      if (!target) return false;
+
+      const tag = target.tagName ? target.tagName.toLowerCase() : "";
+
+      return (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        target.isContentEditable
+      );
+    }
+
+    function setupKeyboardControls() {
+      window.addEventListener("keydown", (event) => {
+        if (isTypingTarget(event)) return;
+
+        const key = event.key.toLowerCase();
+
+        if (key === "escape" && document.fullscreenElement) {
+          document.exitFullscreen();
+          return;
+        }
+
+        if (key in keyState) {
+          keyState[key] = true;
+          event.preventDefault();
+        }
+      });
+
+      window.addEventListener("keyup", (event) => {
+        const key = event.key.toLowerCase();
+
+        if (key in keyState) {
+          keyState[key] = false;
+          event.preventDefault();
+        }
+      });
+
+      window.addEventListener("blur", () => {
+        for (const key in keyState) {
+          keyState[key] = false;
+        }
+      });
+    }
+
+    function updateKeyboardMovement(delta) {
+      const move = new THREE.Vector3();
+
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+
+      if (forward.lengthSq() < 0.000001) {
+        forward.set(0, 0, -1);
+      } else {
+        forward.normalize();
+      }
+
+      const right = new THREE.Vector3();
+      right.crossVectors(forward, camera.up).normalize();
+
+      if (keyState.w) move.add(forward);
+      if (keyState.s) move.sub(forward);
+      if (keyState.d) move.add(right);
+      if (keyState.a) move.sub(right);
+
+      if (keyState.q) move.y += 1;
+      if (keyState.e) move.y -= 1;
+
+      if (move.lengthSq() > 0) {
+        nodeFlyState = null;
+        stopOrbit360(false);
+        move.normalize();
+
+        const amount = settings.moveSpeed * delta;
+
+        camera.position.addScaledVector(move, amount);
+        controls.target.addScaledVector(move, amount);
+      }
+    }
+
+    function setOrbitTargetToModelCenter(updateNow = true) {
+      if (!loaded && modelWorldCenter.lengthSq() === 0) return;
+
+      controls.target.copy(modelWorldCenter);
+
+      if (updateNow) {
+        controls.update();
+      }
+    }
+
+    function updateModelCenterOrbitButton() {
+      const button = document.getElementById("modelCenterOrbitBtn");
+      if (!button) return;
+
+      button.textContent = settings.modelCenterOrbit
+        ? "围绕模型旋转：开"
+        : "围绕模型旋转：关";
+
+      button.classList.toggle("active", settings.modelCenterOrbit);
+    }
+
+    function toggleModelCenterOrbit() {
+      settings.modelCenterOrbit = !settings.modelCenterOrbit;
+      updateModelCenterOrbitButton();
+
+      if (settings.modelCenterOrbit) {
+        setOrbitTargetToModelCenter(true);
+      }
+
+      document.getElementById("status").textContent = settings.modelCenterOrbit
+        ? "已开启模型中心旋转，适合展示整体结构"
+        : "已切换为当前视角旋转，适合查看局部细节";
+    }
+
+    function focusModelCenter() {
+      setOrbitTargetToModelCenter(true);
+      document.getElementById("status").textContent = "已重新聚焦到模型中心";
+    }
+
+    function setupModelCenterOrbitEvents() {
+      let dragStart = null;
+      let pivotApplied = false;
+
+      renderer.domElement.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+
+        dragStart = {
+          pointerId: event.pointerId,
+          x: event.clientX,
+          y: event.clientY
+        };
+
+        pivotApplied = false;
+      }, true);
+
+      renderer.domElement.addEventListener("pointermove", (event) => {
+        if (!settings.modelCenterOrbit || !dragStart || pivotApplied) return;
+        if (event.pointerId !== dragStart.pointerId) return;
+
+        const dx = event.clientX - dragStart.x;
+        const dy = event.clientY - dragStart.y;
+
+        if (dx * dx + dy * dy > 9) {
+          setOrbitTargetToModelCenter(false);
+          pivotApplied = true;
+        }
+      }, true);
+
+      function clearDrag() {
+        dragStart = null;
+        pivotApplied = false;
+      }
+
+      renderer.domElement.addEventListener("pointerup", clearDrag, true);
+      renderer.domElement.addEventListener("pointercancel", clearDrag, true);
+
+      document.getElementById("modelCenterOrbitBtn").addEventListener("click", toggleModelCenterOrbit);
+      document.getElementById("focusModelCenterBtn").addEventListener("click", focusModelCenter);
+    }
+
+    function requestPresentationFullscreen() {
+      const element = document.documentElement;
+
+      if (!document.fullscreenElement) {
+        element.requestFullscreen().catch((error) => {
+          console.error(error);
+          document.getElementById("status").textContent = "无法进入全屏，浏览器可能限制了当前请求";
+        });
+      }
+    }
+
+    function setupFullscreen() {
+      document.getElementById("fullscreenBtn").addEventListener("click", requestPresentationFullscreen);
+
+      document.addEventListener("fullscreenchange", () => {
+        const isFullscreen = Boolean(document.fullscreenElement);
+
+        document.body.classList.toggle("presentation-fullscreen", isFullscreen);
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+
+        if (!isFullscreen) {
+          document.getElementById("status").textContent = "已退出全屏";
+        }
+      });
+    }
+
+    function updatePanelVisibility() {
+      const button = document.getElementById("togglePanelBtn");
+      if (!button) return;
+
+      document.body.classList.toggle("panel-hidden", !panelVisible);
+
+      button.textContent = panelVisible
+        ? "收起控制面板"
+        : "展开控制面板";
+
+      button.classList.toggle("active", panelVisible);
+    }
+
+    function togglePanelVisibility() {
+      panelVisible = !panelVisible;
+      updatePanelVisibility();
+
+      document.getElementById("status").textContent = panelVisible
+        ? "已展开控制面板"
+        : "已收起控制面板，只保留顶部按钮";
+    }
+
+    function setupPanelVisibility() {
+      document.getElementById("togglePanelBtn").addEventListener("click", togglePanelVisibility);
+      updatePanelVisibility();
+    }
+
+    function bindControl(name, min, max, key) {
+      const range = document.getElementById(name + "Range");
+      const num = document.getElementById(name + "Num");
+
+      function update(value) {
+        let v = parseFloat(value);
+
+        if (Number.isNaN(v)) {
+          v = settings[key];
+        }
+
+        v = Math.max(min, Math.min(max, v));
+
+        settings[key] = v;
+        range.value = v;
+        num.value = v;
+
+        if (key === "mouseSpeed") {
+          controls.rotateSpeed = settings.mouseSpeed;
+          controls.panSpeed = settings.mouseSpeed;
+        }
+
+        if (key === "nodeMarkerSize") {
+          updateNodeMarkerScales();
+        }
+
+        if (key === "orbitFov") {
+          camera.fov = settings.orbitFov;
+          camera.updateProjectionMatrix();
+        }
+
+        if (key === "orbitSpeed" && orbitState) {
+          orbitState.duration = Math.max(0.1, 360 / settings.orbitSpeed);
+        }
+
+        if ((key === "orbitRadiusScale" || key === "orbitHeightRatio") && orbitState) {
+          updateActiveOrbitParameters();
+        }
+
+        if (key === "modelRotX" || key === "modelRotY" || key === "modelRotZ") {
+          applyModelAxisRotation(true, false);
+        }
+      }
+
+      range.addEventListener("input", () => {
+        update(range.value);
+      });
+
+      num.addEventListener("change", () => {
+        update(num.value);
+      });
+    }
+
+    function setupPanel() {
+      bindControl("duration", 2, 20, "duration");
+      bindControl("fade", 0.05, 0.8, "chunkFade");
+      bindControl("scale", 0.01, 1, "splatStartScale");
+      bindControl("pointSize", 0.002, 0.08, "pointSize");
+      bindControl("moveSpeed", 0.1, 50, "moveSpeed");
+      bindControl("mouseSpeed", 0.1, 5, "mouseSpeed");
+      bindControl("nodeFly", 0.2, 5, "nodeFlyDuration");
+      bindControl("nodeMarkerSize", 0.2, 1.2, "nodeMarkerSize");
+      bindControl("orbitSpeed", 6, 90, "orbitSpeed");
+      bindControl("orbitFov", 25, 90, "orbitFov");
+      bindControl("orbitRadiusScale", 0.4, 2.5, "orbitRadiusScale");
+      bindControl("orbitHeightRatio", -0.8, 0.8, "orbitHeightRatio");
+      bindControl("modelRotX", -180, 180, "modelRotX");
+      bindControl("modelRotY", -180, 180, "modelRotY");
+      bindControl("modelRotZ", -180, 180, "modelRotZ");
+      setupModelAxisEvents();
+    }
+
+    function degreesToRadians(degrees) {
+      return THREE.MathUtils.degToRad(degrees);
+    }
+
+    function setControlValue(name, value) {
+      const range = document.getElementById(name + "Range");
+      const num = document.getElementById(name + "Num");
+
+      if (range) range.value = value;
+      if (num) num.value = value;
+    }
+
+    function updateModelMetricsFromCurrentTransform() {
+      const box = new THREE.Box3();
+      let hasBox = false;
+
+      root.updateWorldMatrix(true, true);
+
+      for (const points of pointChunks) {
+        if (!points.geometry.boundingBox) {
+          points.geometry.computeBoundingBox();
+        }
+
+        if (!points.geometry.boundingBox) continue;
+
+        const chunkBox = points.geometry.boundingBox.clone();
+        chunkBox.applyMatrix4(points.matrixWorld);
+
+        if (!hasBox) {
+          box.copy(chunkBox);
+          hasBox = true;
+        } else {
+          box.union(chunkBox);
+        }
+      }
+
+      if (!hasBox || box.isEmpty()) return null;
+
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+
+      box.getCenter(center);
+      box.getSize(size);
+
+      modelWorldCenter.copy(center);
+      sceneSize = Math.max(size.x, size.y, size.z, 1);
+
+      return { box, center, size };
+    }
+
+    function saveModelAxisToStorage() {
+      try {
+        localStorage.setItem(MODEL_AXIS_STORAGE_KEY, JSON.stringify({
+          x: settings.modelRotX,
+          y: settings.modelRotY,
+          z: settings.modelRotZ
+        }));
+      } catch (error) {
+        console.warn("模型姿态参数保存失败", error);
+      }
+    }
+
+    function applyModelAxisRotation(shouldSave = true, shouldUpdateStatus = true) {
+      root.rotation.set(
+        degreesToRadians(settings.modelRotX),
+        degreesToRadians(settings.modelRotY),
+        degreesToRadians(settings.modelRotZ),
+        "XYZ"
+      );
+
+      root.updateMatrixWorld(true);
+      updateModelMetricsFromCurrentTransform();
+
+      if (settings.modelCenterOrbit && loaded) {
+        controls.target.copy(modelWorldCenter);
+        controls.update();
+      }
+
+      updateNodeMarkerScales();
+      updateOrbitCenterMarkerScale();
+
+      if (shouldSave) {
+        saveModelAxisToStorage();
+      }
+
+      if (shouldUpdateStatus) {
+        document.getElementById("status").textContent =
+          `模型姿态已校正：X ${settings.modelRotX.toFixed(1)}°，Y ${settings.modelRotY.toFixed(1)}°，Z ${settings.modelRotZ.toFixed(1)}°`;
+      }
+    }
+
+    function loadModelAxisFromStorage() {
+      try {
+        const raw = localStorage.getItem(MODEL_AXIS_STORAGE_KEY);
+        const saved = raw ? JSON.parse(raw) : null;
+
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && Number.isFinite(saved.z)) {
+          settings.modelRotX = THREE.MathUtils.clamp(saved.x, -180, 180);
+          settings.modelRotY = THREE.MathUtils.clamp(saved.y, -180, 180);
+          settings.modelRotZ = THREE.MathUtils.clamp(saved.z, -180, 180);
+        }
+      } catch (error) {
+        console.warn("模型姿态参数读取失败", error);
+      }
+
+      setControlValue("modelRotX", settings.modelRotX);
+      setControlValue("modelRotY", settings.modelRotY);
+      setControlValue("modelRotZ", settings.modelRotZ);
+      applyModelAxisRotation(false, false);
+    }
+
+    function resetModelAxis() {
+      settings.modelRotX = 0;
+      settings.modelRotY = 0;
+      settings.modelRotZ = 0;
+
+      setControlValue("modelRotX", 0);
+      setControlValue("modelRotY", 0);
+      setControlValue("modelRotZ", 0);
+      applyModelAxisRotation(true, false);
+      stopOrbit360(false);
+      document.getElementById("status").textContent = "已重置模型姿态校正参数";
+    }
+
+    function refitCameraAfterAxisAdjustment() {
+      stopOrbit360(false);
+      autoFitCamera();
+      document.getElementById("status").textContent = "已根据当前模型姿态重新适配视图";
+    }
+
+    function setupModelAxisEvents() {
+      document.getElementById("resetModelAxisBtn").addEventListener("click", resetModelAxis);
+      document.getElementById("refitAfterAxisBtn").addEventListener("click", refitCameraAfterAxisAdjustment);
+    }
+
+    async function loadManifest() {
+      const response = await fetch("./assets/growth/manifest.json");
+
+      if (!response.ok) {
+        throw new Error("找不到 ./assets/growth/manifest.json");
+      }
+
+      return await response.json();
+    }
+
+    function loadPointChunk(url) {
+      return new Promise((resolve, reject) => {
+        plyLoader.load(
+          url,
+          (geometry) => {
+            const material = new THREE.PointsMaterial({
+              size: settings.pointSize,
+              vertexColors: geometry.hasAttribute("color"),
+              transparent: true,
+              opacity: 1,
+              depthWrite: false
+            });
+
+            const points = new THREE.Points(geometry, material);
+            root.add(points);
+
+            resolve({ points, material, geometry });
+          },
+          undefined,
+          reject
+        );
+      });
+    }
+
+    async function init() {
+      setupPanel();
+      setupKeyboardControls();
+      setupFullscreen();
+      setupPanelVisibility();
+      setupNodeEvents();
+      setupOrbitEvents();
+      setupModelCenterOrbitEvents();
+      updateModelCenterOrbitButton();
+      updateNodeMarkerVisibility();
+
+      const status = document.getElementById("status");
+
+      try {
+        status.textContent = "正在读取模型清单...";
+        const manifest = await loadManifest();
+
+        if (!manifest.chunks || !manifest.chunks.length) {
+          throw new Error("manifest.json 中没有可加载的分块数据");
+        }
+
+        status.textContent = "正在加载点云预览与高斯模型分块...";
+
+        for (let i = 0; i < manifest.chunks.length; i++) {
+          const item = manifest.chunks[i];
+
+          const pointObj = await loadPointChunk(item.points);
+
+          pointChunks.push(pointObj.points);
+          pointMaterials.push(pointObj.material);
+
+          const splat = new SplatMesh({
+            url: item.splat
+          });
+
+          splat.opacity = 0;
+          splat.scale.setScalar(settings.splatStartScale);
+          splat.visible = true;
+
+          root.add(splat);
+          splatChunks.push(splat);
+
+          const pointCount = item.point_count ?? "?";
+          const splatCount = item.splat_count ?? "?";
+
+          status.textContent =
+            `加载进度 ${i + 1}/${manifest.chunks.length}：点云 ${pointCount}，高斯 ${splatCount}`;
+        }
+
+        loadModelAxisFromStorage();
+        autoFitCamera();
+        loadOrbitCenterFromStorage();
+
+        loadNodesFromStorage();
+        renderNodeList();
+
+        resetToStart();
+
+        loaded = true;
+        status.textContent = "加载完成。可使用 WASD/QE 漫游，并保存关键展示视角。";
+      } catch (error) {
+        console.error(error);
+        status.textContent = "加载失败，请检查 assets/growth 目录、manifest.json 以及分块文件路径";
+      }
+    }
+
+    function autoFitCamera() {
+      const metrics = updateModelMetricsFromCurrentTransform();
+      if (!metrics) return;
+
+      const center = metrics.center;
+      const size = metrics.size;
+      const maxSize = Math.max(size.x, size.y, size.z, 1);
+      const distance = maxSize * 2.4;
+
+      controls.target.copy(modelWorldCenter);
+
+      camera.position.set(
+        center.x,
+        center.y + maxSize * 0.3,
+        center.z + distance
+      );
+
+      camera.near = Math.max(maxSize / 1000, 0.001);
+      camera.far = maxSize * 100;
+      camera.updateProjectionMatrix();
+
+      controls.update();
+      updateNodeMarkerScales();
+      updateOrbitCenterMarkerScale();
+    }
+
+    function arrayToVector3(array) {
+      return new THREE.Vector3(array[0], array[1], array[2]);
+    }
+
+    function vector3ToArray(vector) {
+      return [
+        Number(vector.x.toFixed(6)),
+        Number(vector.y.toFixed(6)),
+        Number(vector.z.toFixed(6))
+      ];
+    }
+
+
+    function createOrbitCenterMarker() {
+      const group = new THREE.Group();
+      const markerMaterial = new THREE.MeshBasicMaterial({
+        color: 0x7fdcff,
+        transparent: true,
+        opacity: 0.82,
+        depthTest: false,
+        depthWrite: false
+      });
+
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), markerMaterial);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(2.2, 0.08, 8, 36),
+        markerMaterial.clone()
+      );
+
+      ring.rotation.x = Math.PI / 2;
+      group.add(sphere);
+      group.add(ring);
+
+      group.renderOrder = 1000;
+      group.visible = orbitCenterVisible;
+      scene.add(group);
+
+      return group;
+    }
+
+    function updateOrbitCenterMarkerScale() {
+      if (!orbitCenterMarker) return;
+
+      const distance = camera.position.distanceTo(orbitCenterMarker.position);
+      const minScale = sceneSize * 0.0025;
+      const maxScale = sceneSize * 0.012;
+      const scale = THREE.MathUtils.clamp(distance * 0.006, minScale, maxScale);
+
+      orbitCenterMarker.scale.setScalar(scale);
+    }
+
+    function updateOrbitMarkerVisibility() {
+      if (orbitCenterMarker) {
+        orbitCenterMarker.visible = orbitCenterVisible;
+      }
+
+      const button = document.getElementById("toggleOrbitMarkerBtn");
+      if (!button) return;
+
+      button.textContent = orbitCenterVisible ? "隐藏环绕点" : "显示环绕点";
+      button.classList.toggle("active", orbitCenterVisible);
+    }
+
+    function setOrbitCenter(position, shouldSave = true, showStatus = true) {
+      orbitCenter.copy(position);
+
+      if (!orbitCenterMarker) {
+        orbitCenterMarker = createOrbitCenterMarker();
+      }
+
+      orbitCenterMarker.position.copy(orbitCenter);
+      updateOrbitCenterMarkerScale();
+      updateOrbitMarkerVisibility();
+
+      if (shouldSave) {
+        saveOrbitCenterToStorage();
+      }
+
+      if (showStatus) {
+        document.getElementById("status").textContent = "已设置 360° 环绕中心点";
+      }
+    }
+
+    function saveOrbitCenterToStorage() {
+      try {
+        localStorage.setItem(ORBIT_STORAGE_KEY, JSON.stringify(vector3ToArray(orbitCenter)));
+      } catch (error) {
+        console.warn("环绕中心点保存失败", error);
+      }
+    }
+
+    function loadOrbitCenterFromStorage() {
+      try {
+        const raw = localStorage.getItem(ORBIT_STORAGE_KEY);
+        const saved = raw ? JSON.parse(raw) : null;
+
+        if (Array.isArray(saved) && saved.length === 3) {
+          setOrbitCenter(arrayToVector3(saved), false, false);
+          return;
+        }
+      } catch (error) {
+        console.warn("环绕中心点读取失败", error);
+      }
+
+      setOrbitCenter(modelWorldCenter.clone(), false, false);
+    }
+
+    function disableModelCenterOrbitForLocalOrbit() {
+      if (!settings.modelCenterOrbit) return;
+
+      settings.modelCenterOrbit = false;
+      updateModelCenterOrbitButton();
+    }
+
+    function intersectPointCloudAtNdc(ndcX, ndcY) {
+      pointer.set(ndcX, ndcY);
+
+      const previousVisibleStates = pointChunks.map((points) => points.visible);
+
+      for (const points of pointChunks) {
+        points.visible = true;
+      }
+
+      raycaster.setFromCamera(pointer, camera);
+      raycaster.params.Points = raycaster.params.Points || {};
+      raycaster.params.Points.threshold = Math.max(
+        sceneSize * 0.0025,
+        camera.position.distanceTo(controls.target) * 0.0035
+      );
+
+      const intersections = raycaster.intersectObjects(pointChunks, false);
+
+      for (let i = 0; i < pointChunks.length; i++) {
+        pointChunks[i].visible = previousVisibleStates[i];
+      }
+
+      return intersections.length ? intersections[0].point.clone() : null;
+    }
+
+    function setOrbitCenterFromCurrentTarget() {
+      if (!loaded) return;
+
+      const centerPoint = intersectPointCloudAtNdc(0, 0) || controls.target.clone();
+
+      disableModelCenterOrbitForLocalOrbit();
+      setOrbitCenter(centerPoint, true, false);
+      controls.target.copy(centerPoint);
+      controls.update();
+
+      document.getElementById("status").textContent =
+        "已将画面中心位置设为环绕点，并切换为局部环绕控制";
+    }
+
+    function toggleOrbitPlacementMode() {
+      if (!loaded) return;
+
+      orbitPlacementMode = !orbitPlacementMode;
+      updateOrbitPlacementButton();
+
+      document.getElementById("status").textContent = orbitPlacementMode
+        ? "请选择画面中的位置作为 360° 环绕中心点"
+        : "已取消环绕点选择";
+    }
+
+    function updateOrbitPlacementButton() {
+      const button = document.getElementById("pickOrbitCenterBtn");
+      if (!button) return;
+
+      button.textContent = orbitPlacementMode ? "正在选择环绕点" : "点击选择环绕点";
+      button.classList.toggle("active", orbitPlacementMode);
+    }
+
+    function pickOrbitCenterFromPointer(event) {
+      if (!loaded) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndcX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      const pickedPoint = intersectPointCloudAtNdc(ndcX, ndcY);
+
+      if (pickedPoint) {
+        disableModelCenterOrbitForLocalOrbit();
+        setOrbitCenter(pickedPoint, true, false);
+        controls.target.copy(pickedPoint);
+        controls.update();
+        document.getElementById("status").textContent = "已选择环绕点，并切换为局部环绕控制";
+        return;
+      }
+
+      pointer.set(ndcX, ndcY);
+      raycaster.setFromCamera(pointer, camera);
+
+      const fallbackPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -modelWorldCenter.y);
+      const fallbackPoint = new THREE.Vector3();
+
+      disableModelCenterOrbitForLocalOrbit();
+
+      if (raycaster.ray.intersectPlane(fallbackPlane, fallbackPoint)) {
+        setOrbitCenter(fallbackPoint, true, false);
+        controls.target.copy(fallbackPoint);
+      } else {
+        setOrbitCenter(controls.target.clone(), true, false);
+      }
+
+      controls.update();
+      document.getElementById("status").textContent = "已设置环绕点，可开始 360° 环绕";
+    }
+
+    function getStableOrbitRadius(baseRadius) {
+      const minRadius = Math.max(sceneSize * 0.002, 0.01);
+      const maxRadius = Math.max(sceneSize * 0.28, minRadius * 3);
+
+      return THREE.MathUtils.clamp(
+        baseRadius * settings.orbitRadiusScale,
+        minRadius,
+        maxRadius
+      );
+    }
+
+    function calculateOrbitStateFromCurrentCamera() {
+      const center = orbitCenter.clone();
+      const offset = camera.position.clone().sub(center);
+
+      // 以“环绕点 -> 当前相机”的方向作为起始角度。环绕点固定，相机绕这个固定点运动。
+      let horizontalRadius = Math.sqrt(offset.x * offset.x + offset.z * offset.z);
+      let startAngle = Math.atan2(offset.z, offset.x);
+
+      if (!Number.isFinite(startAngle) || horizontalRadius < 0.000001) {
+        const viewDirection = new THREE.Vector3();
+        camera.getWorldDirection(viewDirection);
+        viewDirection.y = 0;
+
+        if (viewDirection.lengthSq() > 0.000001) {
+          viewDirection.normalize();
+          startAngle = Math.atan2(-viewDirection.z, -viewDirection.x);
+        } else {
+          startAngle = Math.PI / 2;
+        }
+      }
+
+      const currentDistance = Math.max(camera.position.distanceTo(center), sceneSize * 0.01, 0.001);
+      const baseRadius = Math.max(horizontalRadius, currentDistance * 0.78, sceneSize * 0.004);
+      const baseHeight = offset.y;
+
+      const radius = getStableOrbitRadius(baseRadius);
+      const height = baseHeight + radius * settings.orbitHeightRatio;
+      const duration = Math.max(0.1, 360 / settings.orbitSpeed);
+      const introDuration = 0.55;
+
+      const startCamera = new THREE.Vector3(
+        center.x + Math.cos(startAngle) * radius,
+        center.y + height,
+        center.z + Math.sin(startAngle) * radius
+      );
+
+      return {
+        startTime: performance.now(),
+        duration,
+        introDuration,
+        center,
+        baseRadius,
+        baseHeight,
+        radius,
+        height,
+        startAngle,
+        fromCamera: camera.position.clone(),
+        startCamera,
+        completed: false
+      };
+    }
+
+    function updateActiveOrbitParameters() {
+      if (!orbitState) return;
+
+      orbitState.radius = getStableOrbitRadius(orbitState.baseRadius);
+      orbitState.height = orbitState.baseHeight + orbitState.radius * settings.orbitHeightRatio;
+
+      const elapsed = (performance.now() - orbitState.startTime) / 1000;
+      const orbitElapsed = Math.max(0, elapsed - orbitState.introDuration);
+      const t = clamp01(orbitElapsed / orbitState.duration);
+      const angle = orbitState.startAngle + Math.PI * 2 * t;
+
+      orbitState.startCamera.set(
+        orbitState.center.x + Math.cos(orbitState.startAngle) * orbitState.radius,
+        orbitState.center.y + orbitState.height,
+        orbitState.center.z + Math.sin(orbitState.startAngle) * orbitState.radius
+      );
+
+      if (elapsed >= orbitState.introDuration) {
+        camera.position.set(
+          orbitState.center.x + Math.cos(angle) * orbitState.radius,
+          orbitState.center.y + orbitState.height,
+          orbitState.center.z + Math.sin(angle) * orbitState.radius
+        );
+        camera.lookAt(orbitState.center);
+        camera.updateMatrixWorld(true);
+      }
+    }
+
+    function updateOrbitButtons() {
+      const startButton = document.getElementById("startOrbitBtn");
+      const topButton = document.getElementById("startOrbitTopBtn");
+
+      if (startButton) {
+        startButton.textContent = orbitState ? "环绕进行中" : "开始 360° 环绕";
+        startButton.classList.toggle("active", Boolean(orbitState));
+      }
+
+      if (topButton) {
+        topButton.textContent = orbitState ? "停止环绕" : "360°环绕";
+        topButton.classList.toggle("active", Boolean(orbitState));
+      }
+    }
+
+    function startOrbit360() {
+      if (!loaded) return;
+
+      nodeFlyState = null;
+      disableModelCenterOrbitForLocalOrbit();
+      orbitPlacementMode = false;
+      updateOrbitPlacementButton();
+
+      camera.fov = settings.orbitFov;
+      camera.updateProjectionMatrix();
+
+      orbitState = calculateOrbitStateFromCurrentCamera();
+      controls.enabled = false;
+      controls.target.copy(orbitState.center);
+      camera.lookAt(orbitState.center);
+      camera.updateMatrixWorld(true);
+      updateOrbitButtons();
+
+      document.getElementById("status").textContent = "已锁定环绕点：相机将围绕该点完成 360° 运镜";
+    }
+
+    function restartOrbitFromCurrentPosition() {
+      if (!orbitState) return;
+      orbitState = calculateOrbitStateFromCurrentCamera();
+      controls.enabled = false;
+      controls.target.copy(orbitState.center);
+      updateOrbitButtons();
+    }
+
+    function stopOrbit360(showStatus = true) {
+      if (!orbitState) return;
+
+      const finalCenter = orbitState.center.clone();
+      orbitState = null;
+      controls.enabled = true;
+      controls.target.copy(finalCenter);
+      controls.update();
+      updateOrbitButtons();
+
+      if (showStatus) {
+        document.getElementById("status").textContent = "已停止 360° 环绕运镜";
+      }
+    }
+
+    function toggleOrbit360() {
+      if (orbitState) {
+        stopOrbit360(true);
+      } else {
+        startOrbit360();
+      }
+    }
+
+    function updateOrbitAnimation() {
+      if (!orbitState) return;
+
+      const elapsed = (performance.now() - orbitState.startTime) / 1000;
+      controls.target.copy(orbitState.center);
+
+      if (elapsed < orbitState.introDuration) {
+        const introT = smootherStep(clamp01(elapsed / orbitState.introDuration));
+
+        camera.position.lerpVectors(
+          orbitState.fromCamera,
+          orbitState.startCamera,
+          introT
+        );
+
+        // 关键：环绕中心不插值、不跟随相机移动，始终固定在用户选择的点。
+        camera.lookAt(orbitState.center);
+        camera.updateMatrixWorld(true);
+        return;
+      }
+
+      const orbitElapsed = elapsed - orbitState.introDuration;
+      const t = clamp01(orbitElapsed / orbitState.duration);
+      const angle = orbitState.startAngle + Math.PI * 2 * t;
+
+      camera.position.set(
+        orbitState.center.x + Math.cos(angle) * orbitState.radius,
+        orbitState.center.y + orbitState.height,
+        orbitState.center.z + Math.sin(angle) * orbitState.radius
+      );
+
+      camera.lookAt(orbitState.center);
+      camera.updateMatrixWorld(true);
+
+      if (t >= 1) {
+        const finalCenter = orbitState.center.clone();
+        orbitState = null;
+        controls.enabled = true;
+        controls.target.copy(finalCenter);
+        controls.update();
+        updateOrbitButtons();
+        document.getElementById("status").textContent = "局部 360° 环绕运镜已完成";
+      }
+    }
+
+    function setupOrbitEvents() {
+      document.getElementById("setOrbitCenterBtn").addEventListener("click", setOrbitCenterFromCurrentTarget);
+      document.getElementById("pickOrbitCenterBtn").addEventListener("click", toggleOrbitPlacementMode);
+      document.getElementById("startOrbitBtn").addEventListener("click", startOrbit360);
+      document.getElementById("stopOrbitBtn").addEventListener("click", () => stopOrbit360(true));
+      document.getElementById("startOrbitTopBtn").addEventListener("click", toggleOrbit360);
+      document.getElementById("toggleOrbitMarkerBtn").addEventListener("click", () => {
+        orbitCenterVisible = !orbitCenterVisible;
+        updateOrbitMarkerVisibility();
+      });
+
+      renderer.domElement.addEventListener("pointerdown", () => {
+        if (orbitState && !orbitPlacementMode) {
+          stopOrbit360(false);
+          document.getElementById("status").textContent = "已停止环绕，可继续手动查看模型";
+        }
+      }, true);
+
+      renderer.domElement.addEventListener("pointerup", (event) => {
+        if (!orbitPlacementMode) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        orbitPlacementMode = false;
+        updateOrbitPlacementButton();
+        pickOrbitCenterFromPointer(event);
+      }, true);
+
+      updateOrbitButtons();
+      updateOrbitMarkerVisibility();
+    }
+
+    function updateNodeMarkerVisibility() {
+      for (const marker of nodeMarkers) {
+        marker.visible = nodeMarkersVisible;
+      }
+
+      const button = document.getElementById("toggleNodeMarkersBtn");
+      if (!button) return;
+
+      button.textContent = nodeMarkersVisible ? "隐藏节点标记" : "显示节点标记";
+      button.classList.toggle("active", nodeMarkersVisible);
+    }
+
+    function toggleNodeMarkers() {
+      nodeMarkersVisible = !nodeMarkersVisible;
+      updateNodeMarkerVisibility();
+
+      document.getElementById("status").textContent = nodeMarkersVisible
+        ? "已显示展示节点标记"
+        : "已隐藏展示节点标记";
+    }
+
+    function saveNodesToStorage() {
+      const payload = nodes.map((node) => ({
+        id: node.id,
+        name: node.name,
+        camera: node.camera,
+        target: node.target,
+        marker: node.marker
+      }));
+
+      localStorage.setItem(NODE_STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadNodesFromStorage() {
+      removeAllNodeMarkers();
+
+      try {
+        const raw = localStorage.getItem(NODE_STORAGE_KEY);
+        nodes = raw ? JSON.parse(raw) : [];
+      } catch (error) {
+        console.error(error);
+        nodes = [];
+      }
+
+      for (const node of nodes) {
+        addNodeMarker(node);
+      }
+    }
+
+    function removeAllNodeMarkers() {
+      for (const marker of nodeMarkers) {
+        scene.remove(marker);
+        marker.geometry.dispose();
+        marker.material.dispose();
+      }
+
+      nodeMarkers = [];
+    }
+
+    function createNodeMarkerMaterial() {
+      return new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.72,
+        depthTest: false,
+        depthWrite: false
+      });
+    }
+
+    function addNodeMarker(node) {
+      const geometry = new THREE.SphereGeometry(1, 12, 8);
+      const material = createNodeMarkerMaterial();
+      const marker = new THREE.Mesh(geometry, material);
+
+      marker.position.copy(arrayToVector3(node.marker));
+      marker.userData.nodeId = node.id;
+      marker.renderOrder = 999;
+      marker.visible = nodeMarkersVisible;
+
+      scene.add(marker);
+      nodeMarkers.push(marker);
+
+      updateNodeMarkerScales();
+    }
+
+    function updateNodeMarkerScales() {
+      const sizeRatio = settings.nodeMarkerSize ?? 0.42;
+      const minScale = sceneSize * 0.0015 * sizeRatio;
+      const maxScale = sceneSize * 0.006 * sizeRatio;
+
+      for (const marker of nodeMarkers) {
+        const distance = camera.position.distanceTo(marker.position);
+        const distanceAdaptiveScale = distance * 0.012 * sizeRatio;
+        const scale = THREE.MathUtils.clamp(distanceAdaptiveScale, minScale, maxScale);
+        marker.scale.setScalar(scale);
+      }
+    }
+
+    function findMarkerByNodeId(id) {
+      return nodeMarkers.find((marker) => marker.userData.nodeId === id);
+    }
+
+    function addCurrentNode() {
+      if (!loaded) return;
+
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+      const node = {
+        id,
+        name: `展示视角 ${nodes.length + 1}`,
+        camera: vector3ToArray(camera.position),
+        target: vector3ToArray(controls.target),
+        marker: vector3ToArray(controls.target)
+      };
+
+      nodes.push(node);
+      addNodeMarker(node);
+      saveNodesToStorage();
+      renderNodeList();
+
+      document.getElementById("status").textContent = `已保存展示视角：${node.name}`;
+    }
+
+    function updateNodeToCurrentView(id) {
+      const node = nodes.find((item) => item.id === id);
+      if (!node) return;
+
+      node.camera = vector3ToArray(camera.position);
+      node.target = vector3ToArray(controls.target);
+      node.marker = vector3ToArray(controls.target);
+
+      const marker = findMarkerByNodeId(id);
+      if (marker) {
+        marker.position.copy(arrayToVector3(node.marker));
+      }
+
+      saveNodesToStorage();
+      renderNodeList();
+
+      document.getElementById("status").textContent = `已更新视角：${node.name}`;
+    }
+
+    function deleteNode(id) {
+      const index = nodes.findIndex((node) => node.id === id);
+      if (index === -1) return;
+
+      const node = nodes[index];
+      nodes.splice(index, 1);
+
+      const markerIndex = nodeMarkers.findIndex((marker) => marker.userData.nodeId === id);
+      if (markerIndex !== -1) {
+        const marker = nodeMarkers[markerIndex];
+        scene.remove(marker);
+        marker.geometry.dispose();
+        marker.material.dispose();
+        nodeMarkers.splice(markerIndex, 1);
+      }
+
+      saveNodesToStorage();
+      renderNodeList();
+
+      document.getElementById("status").textContent = `已删除展示视角：${node.name}`;
+    }
+
+    function clearNodes() {
+      if (!nodes.length) return;
+
+      const confirmed = confirm("确定要清空所有已保存的展示视角吗？");
+      if (!confirmed) return;
+
+      nodes = [];
+      removeAllNodeMarkers();
+      saveNodesToStorage();
+      renderNodeList();
+
+      document.getElementById("status").textContent = "已清空所有展示视角";
+    }
+
+    function renameNode(id, name) {
+      const node = nodes.find((item) => item.id === id);
+      if (!node) return;
+
+      node.name = name.trim() || "未命名视角";
+      saveNodesToStorage();
+    }
+
+    function goToNode(id) {
+      const node = nodes.find((item) => item.id === id);
+      if (!node) return;
+
+      stopOrbit360(false);
+
+      nodeFlyState = {
+        startTime: performance.now(),
+        duration: settings.nodeFlyDuration,
+        fromCamera: camera.position.clone(),
+        toCamera: arrayToVector3(node.camera),
+        fromTarget: controls.target.clone(),
+        toTarget: arrayToVector3(node.target)
+      };
+
+      document.getElementById("status").textContent = `正在切换到：${node.name}`;
+    }
+
+    function updateNodeFly() {
+      if (!nodeFlyState) return;
+
+      const elapsed = (performance.now() - nodeFlyState.startTime) / 1000;
+      const t = smootherStep(clamp01(elapsed / nodeFlyState.duration));
+
+      camera.position.lerpVectors(
+        nodeFlyState.fromCamera,
+        nodeFlyState.toCamera,
+        t
+      );
+
+      controls.target.lerpVectors(
+        nodeFlyState.fromTarget,
+        nodeFlyState.toTarget,
+        t
+      );
+
+      if (t >= 1) {
+        nodeFlyState = null;
+        document.getElementById("status").textContent = "已切换到目标展示视角";
+      }
+    }
+
+    function renderNodeList() {
+      const list = document.getElementById("nodeList");
+      list.innerHTML = "";
+
+      if (!nodes.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "暂无展示节点。调整到目标视角后，点击“保存当前视角”。";
+        list.appendChild(empty);
+        return;
+      }
+
+      nodes.forEach((node, index) => {
+        const item = document.createElement("div");
+        item.className = "node-item";
+
+        const badge = document.createElement("span");
+        badge.className = "node-index";
+        badge.textContent = String(index + 1);
+
+        const input = document.createElement("input");
+        input.className = "node-name";
+        input.value = node.name;
+        input.addEventListener("change", () => {
+          renameNode(node.id, input.value);
+        });
+
+        const goBtn = document.createElement("button");
+        goBtn.className = "small";
+        goBtn.textContent = "进入视角";
+        goBtn.addEventListener("click", () => {
+          goToNode(node.id);
+        });
+
+        const updateBtn = document.createElement("button");
+        updateBtn.className = "small";
+        updateBtn.textContent = "更新视角";
+        updateBtn.addEventListener("click", () => {
+          updateNodeToCurrentView(node.id);
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "small danger";
+        deleteBtn.textContent = "删除";
+        deleteBtn.addEventListener("click", () => {
+          deleteNode(node.id);
+        });
+
+        item.appendChild(badge);
+        item.appendChild(input);
+        item.appendChild(goBtn);
+        item.appendChild(updateBtn);
+        item.appendChild(deleteBtn);
+
+        list.appendChild(item);
+      });
+    }
+
+    function setupNodeEvents() {
+      document.getElementById("addNodeBtn").addEventListener("click", addCurrentNode);
+      document.getElementById("toggleNodeMarkersBtn").addEventListener("click", toggleNodeMarkers);
+      document.getElementById("clearNodesBtn").addEventListener("click", clearNodes);
+
+      renderer.domElement.addEventListener("pointerdown", (event) => {
+        pointerDown = {
+          x: event.clientX,
+          y: event.clientY
+        };
+      });
+
+      renderer.domElement.addEventListener("pointerup", (event) => {
+        if (!pointerDown) return;
+
+        const dx = event.clientX - pointerDown.x;
+        const dy = event.clientY - pointerDown.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        pointerDown = null;
+
+        if (distance > 6) return;
+        if (!nodeMarkersVisible) return;
+
+        const rect = renderer.domElement.getBoundingClientRect();
+
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+
+        const intersections = raycaster.intersectObjects(nodeMarkers, false);
+
+        if (!intersections.length) return;
+
+        const nodeId = intersections[0].object.userData.nodeId;
+
+        if (nodeId) {
+          goToNode(nodeId);
+        }
+      });
+    }
+
+    function resetToStart() {
+      playing = false;
+      animationMode = null;
+      startTime = null;
+
+      for (let i = 0; i < pointChunks.length; i++) {
+        pointChunks[i].visible = true;
+        splatChunks[i].visible = true;
+
+        pointMaterials[i].opacity = 1;
+        pointMaterials[i].size = settings.pointSize;
+        pointMaterials[i].color.setRGB(1, 1, 1);
+
+        splatChunks[i].opacity = 0;
+        splatChunks[i].scale.setScalar(settings.splatStartScale);
+      }
+
+      document.getElementById("status").textContent =
+        "已重置为点云预览状态，高斯模型暂时隐藏";
+    }
+
+    function resetForPointGrowth() {
+      playing = false;
+      animationMode = null;
+      startTime = null;
+
+      for (let i = 0; i < pointChunks.length; i++) {
+        pointChunks[i].visible = false;
+        pointMaterials[i].opacity = 0;
+        pointMaterials[i].size = 0.001;
+        pointMaterials[i].color.setRGB(1, 1, 1);
+
+        splatChunks[i].visible = false;
+        splatChunks[i].opacity = 0;
+        splatChunks[i].scale.setScalar(settings.splatStartScale);
+      }
+
+      document.getElementById("status").textContent =
+        "已准备点云生长演示，将从中心向外生成";
+    }
+
+    function showOnlyPoints() {
+      if (!loaded) return;
+
+      playing = false;
+      animationMode = null;
+
+      for (let i = 0; i < pointChunks.length; i++) {
+        pointChunks[i].visible = true;
+        pointMaterials[i].opacity = 1;
+        pointMaterials[i].size = settings.pointSize;
+        pointMaterials[i].color.setRGB(1, 1, 1);
+
+        splatChunks[i].visible = false;
+      }
+
+      document.getElementById("status").textContent =
+        "当前为点云预览模式";
+    }
+
+    function showOnlySplats() {
+      if (!loaded) return;
+
+      playing = false;
+      animationMode = null;
+
+      for (let i = 0; i < pointChunks.length; i++) {
+        pointChunks[i].visible = false;
+
+        splatChunks[i].visible = true;
+        splatChunks[i].opacity = 1;
+        splatChunks[i].scale.setScalar(1);
+      }
+
+      document.getElementById("status").textContent =
+        "当前为完整高斯模型展示模式";
+    }
+
+    function showBoth() {
+      if (!loaded) return;
+
+      playing = false;
+      animationMode = null;
+
+      for (let i = 0; i < pointChunks.length; i++) {
+        pointChunks[i].visible = true;
+        pointMaterials[i].opacity = 0.28;
+        pointMaterials[i].size = settings.pointSize;
+        pointMaterials[i].color.setRGB(1, 1, 1);
+
+        splatChunks[i].visible = true;
+        splatChunks[i].opacity = 0.75;
+        splatChunks[i].scale.setScalar(1);
+      }
+
+      document.getElementById("status").textContent =
+        "当前为点云与高斯模型对照模式";
+    }
+
+    function playPointGrowth() {
+      if (!loaded) return;
+
+      resetForPointGrowth();
+
+      startTime = performance.now();
+      playing = true;
+      animationMode = "pointGrow";
+
+      document.getElementById("status").textContent =
+        "演示中：点云由中心向外逐步生成";
+    }
+
+    function playGrowth() {
+      if (!loaded) return;
+
+      resetToStart();
+
+      startTime = performance.now();
+      playing = true;
+      animationMode = "pointToSplat";
+
+      document.getElementById("status").textContent =
+        "演示中：点云预览平滑过渡为完整高斯模型";
+    }
+
+    function updatePointGrowthAnimation() {
+      if (!playing || startTime === null || animationMode !== "pointGrow") return;
+
+      const elapsed = (performance.now() - startTime) / 1000;
+      const growT = clamp01(elapsed / settings.duration);
+
+      const total = pointChunks.length;
+
+      for (let i = 0; i < total; i++) {
+        const rawLocalT = getChunkRawProgress(growT, i, total);
+
+        const appearT = smootherStep(remap01(rawLocalT, 0.02, 0.95));
+
+        pointChunks[i].visible = appearT > 0.001;
+
+        pointMaterials[i].opacity = appearT;
+
+        pointMaterials[i].size = THREE.MathUtils.lerp(
+          0.001,
+          settings.pointSize,
+          appearT
+        );
+
+        const brightness = THREE.MathUtils.lerp(
+          0.18,
+          1.0,
+          appearT
+        );
+
+        pointMaterials[i].color.setRGB(
+          brightness,
+          brightness,
+          brightness
+        );
+
+        splatChunks[i].visible = false;
+        splatChunks[i].opacity = 0;
+      }
+
+      if (growT >= 1) {
+        playing = false;
+        animationMode = null;
+
+        for (let i = 0; i < total; i++) {
+          pointChunks[i].visible = true;
+          pointMaterials[i].opacity = 1;
+          pointMaterials[i].size = settings.pointSize;
+          pointMaterials[i].color.setRGB(1, 1, 1);
+
+          splatChunks[i].visible = false;
+          splatChunks[i].opacity = 0;
+        }
+
+        document.getElementById("status").textContent =
+          "演示完成：点云生长过程已完成";
+      }
+    }
+
+    function updatePointToSplatAnimation() {
+      if (!playing || startTime === null || animationMode !== "pointToSplat") return;
+
+      const elapsed = (performance.now() - startTime) / 1000;
+      const growT = clamp01(elapsed / settings.duration);
+
+      const total = splatChunks.length;
+
+      for (let i = 0; i < total; i++) {
+        const rawLocalT = getChunkRawProgress(growT, i, total);
+
+        const pointFade = smootherStep(remap01(rawLocalT, 0.04, 0.92));
+        const splatFade = smootherStep(remap01(rawLocalT, 0.12, 1.0));
+
+        const pointOpacity = 1.0 - pointFade;
+
+        pointMaterials[i].opacity = pointOpacity;
+
+        pointMaterials[i].size = THREE.MathUtils.lerp(
+          settings.pointSize * 1.15,
+          0.001,
+          pointFade
+        );
+
+        if (POINTS_DARKEN) {
+          const brightness = THREE.MathUtils.lerp(
+            1.0,
+            0.08,
+            pointFade
+          );
+
+          pointMaterials[i].color.setRGB(
+            brightness,
+            brightness,
+            brightness
+          );
+        }
+
+        pointChunks[i].visible = pointOpacity > 0.01;
+
+        splatChunks[i].visible = splatFade > 0.001;
+        splatChunks[i].opacity = splatFade;
+
+        const scaleT = smootherStep(remap01(rawLocalT, 0.0, 0.85));
+
+        splatChunks[i].scale.setScalar(
+          THREE.MathUtils.lerp(
+            settings.splatStartScale,
+            1.0,
+            scaleT
+          )
+        );
+      }
+
+      if (growT >= 1) {
+        playing = false;
+        animationMode = null;
+
+        for (let i = 0; i < total; i++) {
+          pointChunks[i].visible = false;
+
+          splatChunks[i].visible = true;
+          splatChunks[i].opacity = 1;
+          splatChunks[i].scale.setScalar(1);
+        }
+
+        document.getElementById("status").textContent =
+          "演示完成：当前显示完整高斯模型";
+      }
+    }
+
+    document.getElementById("pointGrowBtn").addEventListener("click", playPointGrowth);
+    document.getElementById("playBtn").addEventListener("click", playGrowth);
+    document.getElementById("resetBtn").addEventListener("click", resetToStart);
+    document.getElementById("showPointsBtn").addEventListener("click", showOnlyPoints);
+    document.getElementById("showSplatsBtn").addEventListener("click", showOnlySplats);
+    document.getElementById("showBothBtn").addEventListener("click", showBoth);
+
+    renderer.setAnimationLoop(() => {
+      const delta = clock.getDelta();
+
+      if (orbitState) {
+        updateOrbitAnimation();
+      } else if (nodeFlyState) {
+        updateNodeFly();
+      } else {
+        updateKeyboardMovement(delta);
+      }
+
+      if (!orbitState) {
+        controls.update();
+      }
+
+      updateNodeMarkerScales();
+      updateOrbitCenterMarkerScale();
+
+      if (animationMode === "pointGrow") {
+        updatePointGrowthAnimation();
+      } else if (animationMode === "pointToSplat") {
+        updatePointToSplatAnimation();
+      }
+
+      renderer.render(scene, camera);
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    await init();
+  </script>
+</body>
+</html>
